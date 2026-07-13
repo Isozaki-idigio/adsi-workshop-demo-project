@@ -5,7 +5,13 @@ export interface AttendanceRecordResponse {
   workDate: string;
   clockIn: string;
   clockOut: string | null;
+  memo: string | null;
   corrected: boolean;
+}
+
+export interface ClockRequest {
+  employeeId: string;
+  memo?: string;
 }
 
 export interface TodayStatusResponse {
@@ -44,16 +50,12 @@ export interface TeamMemberSummaryResponse {
   absentDays: number;
 }
 
-export function clockIn(employeeId: string): Promise<AttendanceRecordResponse> {
-  return apiClient.post<AttendanceRecordResponse>(
-    `/api/attendance/clock-in?employeeId=${employeeId}`,
-  );
+export function clockIn(request: ClockRequest): Promise<AttendanceRecordResponse> {
+  return apiClient.post<AttendanceRecordResponse>("/api/attendance/clock-in", request);
 }
 
-export function clockOut(employeeId: string): Promise<AttendanceRecordResponse> {
-  return apiClient.post<AttendanceRecordResponse>(
-    `/api/attendance/clock-out?employeeId=${employeeId}`,
-  );
+export function clockOut(request: ClockRequest): Promise<AttendanceRecordResponse> {
+  return apiClient.post<AttendanceRecordResponse>("/api/attendance/clock-out", request);
 }
 
 export function fetchTodayStatus(employeeId: string): Promise<TodayStatusResponse> {
