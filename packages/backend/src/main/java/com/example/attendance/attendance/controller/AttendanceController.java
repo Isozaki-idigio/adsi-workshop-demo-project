@@ -6,10 +6,13 @@ import com.example.attendance.attendance.dto.ClockInRequest;
 import com.example.attendance.attendance.dto.ClockOutRequest;
 import com.example.attendance.attendance.dto.TeamMemberSummaryResponse;
 import com.example.attendance.attendance.dto.TodayStatusResponse;
+import com.example.attendance.attendance.dto.UpdateMemoRequest;
 import com.example.attendance.attendance.service.AttendanceService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,6 +42,13 @@ public class AttendanceController {
     @PostMapping("/clock-out")
     public AttendanceRecordResponse clockOut(@Valid @RequestBody ClockOutRequest request) {
         return attendanceService.clockOut(request.employeeId(), request.memo());
+    }
+
+    @PatchMapping("/{recordId}/memo")
+    public AttendanceRecordResponse updateMemo(
+            @PathVariable UUID recordId,
+            @Valid @RequestBody UpdateMemoRequest request) {
+        return attendanceService.updateMemo(recordId, request.clockInMemo(), request.clockOutMemo());
     }
 
     @GetMapping("/today")

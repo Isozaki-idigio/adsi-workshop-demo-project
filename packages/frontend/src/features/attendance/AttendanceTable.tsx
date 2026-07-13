@@ -19,6 +19,13 @@ function hasCorrected(day: DailyAttendanceResponse): boolean {
   return day.records.some((r) => r.corrected);
 }
 
+function dayMemos(day: DailyAttendanceResponse): string {
+  return day.records
+    .flatMap((r) => [r.clockInMemo, r.clockOutMemo])
+    .filter(Boolean)
+    .join(" / ");
+}
+
 const columns: Column<DailyAttendanceResponse>[] = [
   {
     key: "date",
@@ -49,6 +56,14 @@ const columns: Column<DailyAttendanceResponse>[] = [
     key: "overtimeMinutes",
     header: "残業",
     render: (day) => (day.overtimeMinutes > 0 ? formatMinutes(day.overtimeMinutes) : "-"),
+  },
+  {
+    key: "memo",
+    header: "メモ",
+    render: (day) => {
+      const memos = dayMemos(day);
+      return memos ? <span className="text-xs truncate max-w-[200px] block">{memos}</span> : null;
+    },
   },
   {
     key: "corrected",

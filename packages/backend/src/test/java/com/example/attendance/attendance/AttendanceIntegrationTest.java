@@ -25,6 +25,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.http.MediaType.APPLICATION_JSON;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -299,6 +300,87 @@ class AttendanceIntegrationTest {
                 .contentType(APPLICATION_JSON)
                 .content("{\"employeeId\":\"" + employeeId.toString() + "\"}") )
             .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("出勤メモと退勤メモが別々に保存される")
+    void clockInAndOut_withMemos_storesSeparately() throws Exception {
+        var clockInResult = mockMvc.perform(post("/api/attendance/clock-in")
+                .session(employeeSession)
+                .with(csrf())
+                .contentType(APPLICATION_JSON)
+                .content("{\"employeeId\":\"" + employeeId + "\",\"memo\":\"出勤メモ\"}"))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.clockInMemo").value("出勤メモ"))
+            .andExpect(jsonPath("$.clockOutMemo").isEmpty())
+            .andReturn();
+
+        mockMvc.perform(post("/api/attendance/clock-out")
+                .session(employeeSession)
+                .with(csrf())
+                .contentType(APPLICATION_JSON)
+                .content("{\"employeeId\":\"" + employeeId + "\",\"memo\":\"退勤メモ\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.clockInMemo").value("出勤メモ"))
+            .andExpect(jsonPath("$.clockOutMemo").value("退勤メモ"));
+    }
+
+    @Test
+    @DisplayName("メモを後から編集できる")
+    void updateMemo_afterClockOut_updatesMemos() throws Exception {
+        mockMvc.perform(post("/api/attendance/clock-in")
+                .session(employeeSession)
+                .with(csrf())
+                .contentType(APPLICATION_JSON)
+                .content("{\"employeeId\":\"" + employeeId + "\",\"memo\":\"元の出勤メモ\"}"))
+            .andExpect(status().isCreated());
+
+        var clockOutResult = mockMvc.perform(post("/api/attendance/clock-out")
+                .session(employeeSession)
+                .with(csrf())
+                .contentType(APPLICATION_JSON)
+                .content("{\"employeeId\":\"" + employeeId + "\"}"))
+            .andExpect(status().isOk())
+            .andReturn();
+
+        var body = clockOutResult.getResponse().getContentAsString();
+        var recordId = com.jayway.jsonpath.JsonPath.read(body, "$.id").toString();
+
+        mockMvc.perform(patch("/api/attendance/" + recordId + "/memo")
+                .session(employeeSession)
+                .with(csrf())
+                .contentType(APPLICATION_JSON)
+                .content("{\"clockInMemo\":\"修正後の出勤メモ\",\"clockOutMemo\":\"追加の退勤メモ\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.clockInMemo").value("修正後の出勤メモ"))
+            .andExpect(jsonPath("$.clockOutMemo").value("追加の退勤メモ"));
+    }
+
+    @Test
+    @DisplayName("管理者がチーム勤怠でメモを閲覧できる")
+    void getHistory_asAdmin_includesMemos() throws Exception {
+        mockMvc.perform(post("/api/attendance/clock-in")
+                .session(employeeSession)
+                .with(csrf())
+                .contentType(APPLICATION_JSON)
+                .content("{\"employeeId\":\"" + employeeId + "\",\"memo\":\"テストメモ\"}"))
+            .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/attendance/clock-out")
+                .session(employeeSession)
+                .with(csrf())
+                .contentType(APPLICATION_JSON)
+                .content("{\"employeeId\":\"" + employeeId + "\"}"))
+            .andExpect(status().isOk());
+
+        var currentMonth = YearMonth.now().toString();
+
+        mockMvc.perform(get("/api/attendance/history")
+                .session(adminSession)
+                .param("employeeId", employeeId.toString())
+                .param("month", currentMonth))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.days[0].records[0].clockInMemo").value("テストメモ"));
     }
 
     private MockHttpSession login(String email, String password) throws Exception {

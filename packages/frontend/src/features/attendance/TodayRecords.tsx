@@ -44,9 +44,9 @@ export function TodayRecords() {
               <span className="font-medium">
                 {record.clockOut ? formatTime(record.clockOut) : "--:--"}
               </span>
-              {record.memo && (
-                <span className="text-xs text-muted-foreground truncate max-w-[150px]">
-                  {record.memo}
+              {(record.clockInMemo || record.clockOutMemo) && (
+                <span className="text-xs text-muted-foreground truncate max-w-[200px]">
+                  {[record.clockInMemo, record.clockOutMemo].filter(Boolean).join(" / ")}
                 </span>
               )}
             </div>

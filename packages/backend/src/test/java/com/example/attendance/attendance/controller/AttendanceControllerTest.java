@@ -76,6 +76,7 @@ class AttendanceControllerTest {
                 Instant.parse("2025-01-15T00:00:00Z"),
                 null,
                 null,
+                null,
                 false
         );
         when(attendanceService.clockIn(eq(EMPLOYEE_ID), any())).thenReturn(response);
@@ -98,6 +99,7 @@ class AttendanceControllerTest {
                 LocalDate.of(2025, 1, 15),
                 Instant.parse("2025-01-14T23:00:00Z"),
                 Instant.parse("2025-01-15T08:00:00Z"),
+                null,
                 null,
                 false
         );

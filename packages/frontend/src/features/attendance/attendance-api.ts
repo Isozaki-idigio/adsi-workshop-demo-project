@@ -5,8 +5,14 @@ export interface AttendanceRecordResponse {
   workDate: string;
   clockIn: string;
   clockOut: string | null;
-  memo: string | null;
+  clockInMemo: string | null;
+  clockOutMemo: string | null;
   corrected: boolean;
+}
+
+export interface UpdateMemoRequest {
+  clockInMemo?: string;
+  clockOutMemo?: string;
 }
 
 export interface ClockRequest {
@@ -56,6 +62,16 @@ export function clockIn(request: ClockRequest): Promise<AttendanceRecordResponse
 
 export function clockOut(request: ClockRequest): Promise<AttendanceRecordResponse> {
   return apiClient.post<AttendanceRecordResponse>("/api/attendance/clock-out", request);
+}
+
+export function updateMemo(
+  recordId: string,
+  request: UpdateMemoRequest,
+): Promise<AttendanceRecordResponse> {
+  return apiClient.patch<AttendanceRecordResponse>(
+    `/api/attendance/${recordId}/memo`,
+    request,
+  );
 }
 
 export function fetchTodayStatus(employeeId: string): Promise<TodayStatusResponse> {

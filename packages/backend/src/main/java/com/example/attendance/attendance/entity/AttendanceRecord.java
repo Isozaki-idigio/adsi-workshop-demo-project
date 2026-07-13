@@ -47,7 +47,10 @@ public class AttendanceRecord {
     private Instant clockOut;
 
     @Column(length = 500)
-    private String memo;
+    private String clockInMemo;
+
+    @Column(length = 500)
+    private String clockOutMemo;
 
     @Column(nullable = false)
     @Builder.Default
