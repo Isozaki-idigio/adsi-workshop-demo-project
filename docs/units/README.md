@@ -37,6 +37,15 @@ Phase C: 実装（Unit 05 / 06 並列）
     ▼          ▼
   Unit 05    Unit 06
   勤怠修正   月次集計
+    │          │
+    ▼          ▼
+Phase D: 実装（Unit 07）
+  - Flyway V7〜V8（paid_leave_requests, leave_balances）
+  - Unit 06 の月次集計を拡張
+    │
+    ▼
+  Unit 07
+  有給休暇申請
 ```
 
 ### Phase A で定義するもの
@@ -72,6 +81,7 @@ Phase C: 実装（Unit 05 / 06 並列）
 | 04 | [打刻・勤怠](unit_04_attendance.md) | B | attendance_records | clock-in/out, history, team, all |
 | 05 | [勤怠修正](unit_05_correction.md) | C | attendance_corrections | corrections, pending, approve, reject |
 | 06 | [月次集計・帳票](unit_06_report.md) | C | — | monthly, csv, pdf |
+| 07 | [有給休暇申請](unit_07_paid-leave.md) | D | paid_leave_requests, leave_balances | leaves, balance, approve, reject |
 
 ## 実装順序
 
@@ -79,6 +89,7 @@ Phase C: 実装（Unit 05 / 06 並列）
 2. **Phase A** → インターフェース定義（Flyway V1〜V3 + Entity + Service interface + DTO）
 3. **Phase B: Unit 01〜04** → **並列実装**（Service 実装・Controller・テスト・Frontend）
 4. **Phase C: Unit 05 / 06** → **並列実装**（Flyway V4 + 修正・集計の実装）
+5. **Phase D: Unit 07** → 有給休暇申請（Flyway V7〜V8 + 申請・承認・残日数 + 月次集計拡張）
 
 ## Flyway マイグレーション順序
 
@@ -88,4 +99,7 @@ Phase C: 実装（Unit 05 / 06 並列）
 | V2 | `V2__create_employees.sql` | Phase A |
 | V3 | `V3__create_attendance_records.sql` | Phase A |
 | V4 | `V4__create_attendance_corrections.sql` | Phase C |
+| V7 | `V7__create_paid_leave_requests.sql` | Phase D |
+| V8 | `V8__create_leave_balances.sql` | Phase D |
 | V1000 | `V1000__seed_data.sql` | Phase B 完了後 |
+| V1001 | `V1001__seed_leave_balances.sql` | Phase D（dev/seed） |
