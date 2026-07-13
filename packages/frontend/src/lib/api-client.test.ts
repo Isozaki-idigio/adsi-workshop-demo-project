@@ -30,10 +30,12 @@ describe("apiClient", () => {
   });
 
   function mockJsonResponse(status: number, body: unknown) {
+    const text = JSON.stringify(body);
     return Promise.resolve({
       ok: status >= 200 && status < 300,
       status,
       json: () => Promise.resolve(body),
+      text: () => Promise.resolve(text),
     } as Response);
   }
 
@@ -110,7 +112,12 @@ describe("apiClient", () => {
   describe("delete", () => {
     it("DELETEリクエストを送信する", async () => {
       mockFetch.mockReturnValue(
-        Promise.resolve({ ok: true, status: 204, json: () => Promise.resolve(undefined) }),
+        Promise.resolve({
+          ok: true,
+          status: 204,
+          json: () => Promise.resolve(undefined),
+          text: () => Promise.resolve(""),
+        }),
       );
 
       await apiClient.delete("/api/test/1");
@@ -126,10 +133,31 @@ describe("apiClient", () => {
   describe("204レスポンス", () => {
     it("undefinedを返す", async () => {
       mockFetch.mockReturnValue(
-        Promise.resolve({ ok: true, status: 204, json: () => Promise.resolve(undefined) }),
+        Promise.resolve({
+          ok: true,
+          status: 204,
+          json: () => Promise.resolve(undefined),
+          text: () => Promise.resolve(""),
+        }),
       );
 
       const result = await apiClient.post("/api/test");
+      expect(result).toBeUndefined();
+    });
+  });
+
+  describe("200レスポンス（空ボディ）", () => {
+    it("void APIが200で空ボディを返した場合もエラーにならない", async () => {
+      mockFetch.mockReturnValue(
+        Promise.resolve({
+          ok: true,
+          status: 200,
+          json: () => Promise.reject(new SyntaxError("Unexpected end of JSON input")),
+          text: () => Promise.resolve(""),
+        } as unknown as Response),
+      );
+
+      const result = await apiClient.post("/api/auth/logout");
       expect(result).toBeUndefined();
     });
   });

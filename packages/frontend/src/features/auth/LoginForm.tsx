@@ -52,7 +52,11 @@ export function LoginForm() {
 
       {errorMessage && <p className="text-sm text-red-600">{errorMessage}</p>}
 
-      <Button type="submit" className="w-full" disabled={loginMutation.isPending}>
+      <Button
+        type="submit"
+        className="w-full bg-gradient-to-r from-red-500 via-yellow-500 via-green-500 via-blue-500 to-purple-500 text-white font-bold hover:opacity-90 transition-opacity"
+        disabled={loginMutation.isPending}
+      >
         {loginMutation.isPending ? "ログイン中..." : "ログイン"}
       </Button>
     </form>
