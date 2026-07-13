@@ -85,7 +85,7 @@ class AttendanceServiceTest {
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
             // Act
-            var result = service.clockIn(employee.getId());
+            var result = service.clockIn(employee.getId(), null);
 
             // Assert
             assertThat(result.workDate()).isEqualTo(TODAY_TOKYO);
@@ -119,7 +119,7 @@ class AttendanceServiceTest {
                     .thenAnswer(invocation -> invocation.getArgument(0));
 
             // Act
-            var result = service.clockOut(employee.getId());
+            var result = service.clockOut(employee.getId(), null);
 
             // Assert
             assertThat(result.clockOut()).isEqualTo(FIXED_INSTANT);
@@ -133,7 +133,7 @@ class AttendanceServiceTest {
                     .thenReturn(Optional.empty());
 
             // Act & Assert
-            assertThatThrownBy(() -> service.clockOut(employee.getId()))
+            assertThatThrownBy(() -> service.clockOut(employee.getId(), null))
                     .isInstanceOf(ResponseStatusException.class)
                     .hasMessageContaining("No active clock-in found");
         }
@@ -246,6 +246,89 @@ class AttendanceServiceTest {
             assertThat(result.days().get(0).totalWorkMinutes()).isEqualTo(540);
             assertThat(result.summary().workDays()).isEqualTo(2);
             assertThat(result.summary().absentDays()).isEqualTo(21);
+        }
+    }
+
+    @Nested
+    @DisplayName("メモ機能")
+    class Memo {
+
+        @Test
+        @DisplayName("出勤時のメモがclockInMemoに保存される")
+        void clockIn_withMemo_savesClockInMemo() {
+            // Arrange
+            when(employeeRepository.findById(employee.getId())).thenReturn(Optional.of(employee));
+            when(attendanceRepository.save(any(AttendanceRecord.class)))
+                    .thenAnswer(invocation -> invocation.getArgument(0));
+
+            // Act
+            var result = service.clockIn(employee.getId(), "朝会あり");
+
+            // Assert
+            assertThat(result.clockInMemo()).isEqualTo("朝会あり");
+            assertThat(result.clockOutMemo()).isNull();
+        }
+
+        @Test
+        @DisplayName("退勤時のメモがclockOutMemoに保存され、出勤メモは上書きされない")
+        void clockOut_withMemo_savesClockOutMemoWithoutOverwritingClockInMemo() {
+            // Arrange
+            var openRecord = AttendanceRecord.builder()
+                    .id(UUID.randomUUID())
+                    .employee(employee)
+                    .workDate(TODAY_TOKYO)
+                    .clockIn(Instant.parse("2025-01-14T23:00:00Z"))
+                    .clockInMemo("朝会あり")
+                    .build();
+            when(attendanceRepository.findByEmployeeIdAndWorkDateAndClockOutIsNull(employee.getId(), TODAY_TOKYO))
+                    .thenReturn(Optional.of(openRecord));
+            when(attendanceRepository.save(any(AttendanceRecord.class)))
+                    .thenAnswer(invocation -> invocation.getArgument(0));
+
+            // Act
+            var result = service.clockOut(employee.getId(), "定時退社");
+
+            // Assert
+            assertThat(result.clockInMemo()).isEqualTo("朝会あり");
+            assertThat(result.clockOutMemo()).isEqualTo("定時退社");
+        }
+
+        @Test
+        @DisplayName("メモを後から編集できる")
+        void updateMemo_existingRecord_updatesBothMemos() {
+            // Arrange
+            var recordId = UUID.randomUUID();
+            var record = AttendanceRecord.builder()
+                    .id(recordId)
+                    .employee(employee)
+                    .workDate(TODAY_TOKYO)
+                    .clockIn(Instant.parse("2025-01-14T23:00:00Z"))
+                    .clockOut(Instant.parse("2025-01-15T08:00:00Z"))
+                    .clockInMemo("朝会あり")
+                    .clockOutMemo("定時退社")
+                    .build();
+            when(attendanceRepository.findById(recordId)).thenReturn(Optional.of(record));
+            when(attendanceRepository.save(any(AttendanceRecord.class)))
+                    .thenAnswer(invocation -> invocation.getArgument(0));
+
+            // Act
+            var result = service.updateMemo(recordId, "朝会なし（変更）", "残業あり");
+
+            // Assert
+            assertThat(result.clockInMemo()).isEqualTo("朝会なし（変更）");
+            assertThat(result.clockOutMemo()).isEqualTo("残業あり");
+        }
+
+        @Test
+        @DisplayName("存在しないレコードのメモ更新は例外が発生する")
+        void updateMemo_nonExistentRecord_throwsException() {
+            // Arrange
+            var recordId = UUID.randomUUID();
+            when(attendanceRepository.findById(recordId)).thenReturn(Optional.empty());
+
+            // Act & Assert
+            assertThatThrownBy(() -> service.updateMemo(recordId, "テスト", null))
+                    .isInstanceOf(jakarta.persistence.EntityNotFoundException.class);
         }
     }
 }

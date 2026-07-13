@@ -5,7 +5,19 @@ export interface AttendanceRecordResponse {
   workDate: string;
   clockIn: string;
   clockOut: string | null;
+  clockInMemo: string | null;
+  clockOutMemo: string | null;
   corrected: boolean;
+}
+
+export interface UpdateMemoRequest {
+  clockInMemo?: string;
+  clockOutMemo?: string;
+}
+
+export interface ClockRequest {
+  employeeId: string;
+  memo?: string;
 }
 
 export interface TodayStatusResponse {
@@ -44,15 +56,21 @@ export interface TeamMemberSummaryResponse {
   absentDays: number;
 }
 
-export function clockIn(employeeId: string): Promise<AttendanceRecordResponse> {
-  return apiClient.post<AttendanceRecordResponse>(
-    `/api/attendance/clock-in?employeeId=${employeeId}`,
-  );
+export function clockIn(request: ClockRequest): Promise<AttendanceRecordResponse> {
+  return apiClient.post<AttendanceRecordResponse>("/api/attendance/clock-in", request);
 }
 
-export function clockOut(employeeId: string): Promise<AttendanceRecordResponse> {
-  return apiClient.post<AttendanceRecordResponse>(
-    `/api/attendance/clock-out?employeeId=${employeeId}`,
+export function clockOut(request: ClockRequest): Promise<AttendanceRecordResponse> {
+  return apiClient.post<AttendanceRecordResponse>("/api/attendance/clock-out", request);
+}
+
+export function updateMemo(
+  recordId: string,
+  request: UpdateMemoRequest,
+): Promise<AttendanceRecordResponse> {
+  return apiClient.patch<AttendanceRecordResponse>(
+    `/api/attendance/${recordId}/memo`,
+    request,
   );
 }
 

@@ -44,6 +44,11 @@ export function TodayRecords() {
               <span className="font-medium">
                 {record.clockOut ? formatTime(record.clockOut) : "--:--"}
               </span>
+              {(record.clockInMemo || record.clockOutMemo) && (
+                <span className="text-xs text-muted-foreground truncate max-w-[200px]">
+                  {[record.clockInMemo, record.clockOutMemo].filter(Boolean).join(" / ")}
+                </span>
+              )}
             </div>
             {record.corrected && <Badge variant="outline">修正済み</Badge>}
           </div>
